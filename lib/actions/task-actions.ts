@@ -136,5 +136,7 @@ export async function updateTaskFull(
     },
   });
 
+  revalidatePath("/");
+  revalidatePath("/tasks");
   return task;
 }
