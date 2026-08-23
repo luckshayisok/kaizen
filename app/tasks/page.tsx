@@ -1,6 +1,6 @@
 import { getCurrentUser } from "@/lib/get-current-user";
 import { getTasksInRange } from "@/lib/actions/task-actions";
-import { getCategories } from "@/lib/actions/category-action";
+import { getCategories, getTags } from "@/lib/actions/category-action";
 import { toDateOnlyString } from "@/lib/date-utils";
 import TaskFilters from "@/components/tasks/TaskFilters";
 import TaskList from "@/components/tasks/TaskList";
@@ -13,7 +13,11 @@ export default async function TasksPage({
 }) {
   const user = await getCurrentUser();
   const params = await searchParams;
-  const categories = await getCategories(user.id);
+
+  const [categories, tags] = await Promise.all([
+    getCategories(user.id),
+    getTags(user.id),
+  ]);
 
   const today = new Date();
   const start = new Date(today);
@@ -42,7 +46,7 @@ export default async function TasksPage({
         {tasks.length} task{tasks.length !== 1 ? "s" : ""}
       </p>
 
-      <TaskList tasks={tasks} />
+      <TaskList tasks={tasks} categories={categories} tags={tags} />
     </main>
   );
 }

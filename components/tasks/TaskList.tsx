@@ -15,8 +15,8 @@ type Task = {
   title: string;
   status: TaskStatus;
   duration: number | null;
-  category: { name: string; color: string } | null;
-  tags: { tag: { name: string } }[];
+  category: { id: string; name: string; color: string } | null;
+  tags: { tag: { id: string; name: string } }[];
 };
 
 type Props = {
