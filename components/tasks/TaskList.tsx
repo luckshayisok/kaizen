@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { X, ClipboardList } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { EditTaskDialog } from "./EditTaskDialog";
 
 type Task = {
   id: string;
@@ -18,13 +19,19 @@ type Task = {
   tags: { tag: { name: string } }[];
 };
 
+type Props = {
+  tasks: Task[];
+  categories: { id: string; name: string; color: string }[];
+  tags: { id: string; name: string }[];
+};
+
 const statusStyles: Record<TaskStatus, string> = {
   PENDING: "bg-white border-muted-foreground/30",
   IN_PROGRESS: "bg-yellow-400 border-yellow-400",
   DONE: "bg-emerald-500 border-emerald-500",
 };
 
-export default function TaskList({ tasks }: { tasks: Task[] }) {
+export default function TaskList({ tasks, categories, tags }: Props) {
   const [optimisticTasks, setOptimisticTasks] = useOptimistic(
     tasks,
     (state, update: { id: string; status?: TaskStatus; remove?: boolean }) => {
@@ -98,15 +105,17 @@ export default function TaskList({ tasks }: { tasks: Task[] }) {
                 </div>
               </div>
             </div>
-
-            <Button
-              variant="ghost"
-              size="icon"
-              className="h-7 w-7 text-muted-foreground hover:text-red-500"
-              onClick={() => handleDelete(task.id)}
-            >
-              <X className="h-4 w-4" />
-            </Button>
+              <div className="flex items-center gap-0.5">
+                    <EditTaskDialog task={task} categories={categories} tags={tags} />
+                    <Button
+                    variant="ghost"
+                    size="icon"
+                    className="h-7 w-7 text-muted-foreground hover:text-red-500"
+                    onClick={() => handleDelete(task.id)}
+                    >
+                    <X className="h-4 w-4" />
+                    </Button>
+                </div>
           </CardContent>
         </Card>
       ))}

@@ -112,3 +112,29 @@ export async function getTasksInRange(
     orderBy: { date: "desc" },
   });
 }
+
+export async function updateTaskFull(
+  taskId: string,
+  data: {
+    title: string;
+    categoryId?: string;
+    duration?: number;
+    tagIds?: string[];
+  }
+) {
+  await prisma.taskTag.deleteMany({ where: { taskId } });
+
+  const task = await prisma.task.update({
+    where: { id: taskId },
+    data: {
+      title: data.title,
+      categoryId: data.categoryId || null,
+      duration: data.duration ?? null,
+      tags: data.tagIds?.length
+        ? { create: data.tagIds.map((tagId) => ({ tagId })) }
+        : undefined,
+    },
+  });
+
+  return task;
+}

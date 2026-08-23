@@ -4,18 +4,23 @@ import { Card, CardContent } from "@/components/ui/card";
 function Ring({ percent }: { percent: number }) {
   const r = 36;
   const c = 2 * Math.PI * r;
-  const color = percent === 100 ? "#10b981" : percent >= 50 ? "#f59e0b" : "#ef4444";
 
   return (
     <div className="relative grid place-items-center h-24 w-24 shrink-0">
       <svg viewBox="0 0 88 88" className="h-24 w-24 -rotate-90">
+        <defs>
+          <linearGradient id="ringGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stopColor="#10b981" />
+            <stop offset="100%" stopColor="#34d399" />
+          </linearGradient>
+        </defs>
         <circle cx="44" cy="44" r={r} fill="none" stroke="hsl(var(--muted))" strokeWidth="6" />
         <circle
           cx="44"
           cy="44"
           r={r}
           fill="none"
-          stroke={color}
+          stroke="url(#ringGradient)"
           strokeWidth="6"
           strokeLinecap="round"
           strokeDasharray={c}

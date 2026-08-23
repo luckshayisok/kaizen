@@ -18,6 +18,7 @@ import { AddTaskDialog } from "@/components/tasks/AddTaskDialog";
 import ProgressCard from "@/components/dashboard/ProgressCard";
 import StreakCard from "@/components/dashboard/StreakCard";
 import { ThemeToggle } from "@/components/ThemeToggle";
+import { CategoryManager } from "@/components/settings/CategoryManager";
 
 export default async function HomePage() {
   const user = await getCurrentUser();
@@ -34,65 +35,68 @@ export default async function HomePage() {
   const firstName = user.name?.split(" ")[0] ?? "there";
 
   return (
-    <div className="min-h-screen w-full">
-      {/* Header */}
-      <header className="sticky top-0 z-50 flex items-center justify-between px-8 py-4 bg-background/80 backdrop-blur-md">
-        <Logo />
-        <nav className="flex items-center gap-1">
-          <ThemeToggle />
-          <Link href="/tasks">
-            <Button variant="ghost" size="sm">
-              <ListTodo className="h-4 w-4 mr-1.5" /> All tasks
-            </Button>
-          </Link>
-          <form
-            action={async () => {
-              "use server";
-              await signOut({ redirectTo: "/login" });
-            }}
-          >
-            <Button variant="ghost" size="sm" type="submit">
-              Sign out
-            </Button>
-          </form>
-        </nav>
-      </header>
+    <div className="min-h-screen w-full bg-gradient-to-b from-background via-background to-muted/30">
+      <div className="min-h-screen w-full">
+        {/* Header */}
+        <header className="sticky top-0 z-50 flex items-center justify-between px-8 py-4 bg-background/80 backdrop-blur-md">
+          <Logo />
+          <nav className="flex items-center gap-1">
+            <ThemeToggle />
+            <CategoryManager userId={user.id} categories={categories} />
+            <Link href="/tasks">
+              <Button variant="ghost" size="sm">
+                <ListTodo className="h-4 w-4 mr-1.5" /> All tasks
+              </Button>
+            </Link>
+            <form
+              action={async () => {
+                "use server";
+                await signOut({ redirectTo: "/login" });
+              }}
+            >
+              <Button variant="ghost" size="sm" type="submit">
+                Sign out
+              </Button>
+            </form>
+          </nav>
+        </header>
 
-      {/* Main content */}
-      <main className="px-8 py-8 max-w-7xl mx-auto space-y-8">
-        <h1 className="text-2xl font-semibold">Hi, {firstName} </h1>
-        <div className="grid lg:grid-cols-3 gap-8">
-          {/* Left: Today's tasks */}
-          <div className="lg:col-span-2 space-y-4">
-            <h2 className="text-sm font-medium text-muted-foreground uppercase tracking-wide">
-              Today&apos;s tasks
-            </h2>
-            <TaskList tasks={tasks} />
+        {/* Main content */}
+        <main className="px-8 py-8 max-w-7xl mx-auto space-y-8">
+          <h1 className="text-2xl font-semibold">Hi, {firstName} </h1>
+          <div className="grid lg:grid-cols-3 gap-8">
+            {/* Left: Today's tasks */}
+            <div className="lg:col-span-2 space-y-4">
+              <h2 className="text-sm font-medium text-muted-foreground uppercase tracking-wide">
+                Today&apos;s tasks
+              </h2>
+              <TaskList tasks={tasks} categories={categories} tags={tags} />
+            </div>
+
+            {/* Right: Add task */}
+            <div className="space-y-4">
+              <h2 className="text-sm font-medium text-muted-foreground uppercase tracking-wide">
+                Add task
+              </h2>
+              <AddTaskDialog userId={user.id} date={date} categories={categories} tags={tags} />
+            </div>
           </div>
 
-          {/* Right: Add task */}
-          <div className="space-y-4">
-            <h2 className="text-sm font-medium text-muted-foreground uppercase tracking-wide">
-              Add task
-            </h2>
-            <AddTaskDialog userId={user.id} date={date} categories={categories} tags={tags} />
+          <div className="grid md:grid-cols-2 gap-4">
+            <ProgressCard userId={user.id} />
+            <StreakCard userId={user.id} />
           </div>
-        </div>
 
-        <div className="grid md:grid-cols-2 gap-4">
-          <ProgressCard userId={user.id} />
-          <StreakCard userId={user.id} />
-        </div>
+          <ActivityHeatmap userId={user.id} />
 
-        <ActivityHeatmap userId={user.id} />
-
-        <div className="grid md:grid-cols-2 gap-4">
-          <ProductivityTrendChart data={trend} />
-          <CategoryBreakdownChart data={categoryBreakdown} />
-        </div>
+          <div className="grid md:grid-cols-2 gap-4">
+            <ProductivityTrendChart data={trend} />
+            <CategoryBreakdownChart data={categoryBreakdown} />
+          </div>
 
 
-      </main>
+        </main>
+      </div>
     </div>
   );
 }
