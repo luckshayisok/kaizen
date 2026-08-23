@@ -148,7 +148,7 @@ export async function getProductivityTrend(userId: string) {
     const row = map.get(key);
     result.push({
       date: key,
-      label: cursor.toLocaleDateString("en-US", { month: "short", day: "numeric" }),
+      label: cursor.getDate().toString(), // just "10", "11", "12"... no month repeated
       completed: row ? Number(row.completed) : 0,
       minutes: row ? Number(row.total_minutes ?? 0) : 0,
     });

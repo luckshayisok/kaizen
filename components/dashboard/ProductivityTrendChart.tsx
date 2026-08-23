@@ -5,14 +5,18 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
 type TrendPoint = { date: string; label: string; completed: number; minutes: number };
 
-function CustomTooltip({ active, payload, label }: any) {
+function CustomTooltip({ active, payload }: any) {
   if (!active || !payload || payload.length === 0) return null;
 
   const point: TrendPoint = payload[0].payload;
+  const formattedDate = new Date(point.date).toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+  });
 
   return (
     <div className="rounded-lg border bg-card px-3 py-2 shadow-md text-xs">
-      <p className="font-semibold mb-1">{label}</p>
+      <p className="font-semibold mb-1">{formattedDate}</p>
       <p className="text-emerald-500">
         Tasks completed: <span className="font-semibold">{point.completed}</span>
       </p>
@@ -38,6 +42,7 @@ export default function ProductivityTrendChart({ data }: { data: TrendPoint[] })
               tick={{ fontSize: 11, fill: "hsl(var(--muted-foreground))" }}
               axisLine={false}
               tickLine={false}
+              interval={0}
             />
             <YAxis
               tick={{ fontSize: 11, fill: "hsl(var(--muted-foreground))" }}
