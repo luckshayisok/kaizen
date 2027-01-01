@@ -1,4 +1,4 @@
-import { getTodayProgress } from "@/lib/actions/stat-actions";
+import { getTodayProgress } from "@/lib/stats";
 import { Card, CardContent } from "@/components/ui/card";
 
 function Ring({ percent }: { percent: number }) {

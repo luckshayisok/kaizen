@@ -40,8 +40,13 @@ export function Heatmap({ days }: { days: DayRecord[] }) {
 
         <div className="mt-5 overflow-x-auto pb-2">
           <div className="flex min-w-max gap-1">
+            <div className="mr-1 grid content-start gap-1 text-[10px] leading-[14px] text-muted-foreground" aria-hidden>
+              {["", "Mon", "", "Wed", "", "Fri", ""].map((label, i) => (
+                <span key={i} className="h-3.5">{label}</span>
+              ))}
+            </div>
             {weeks.map((week, wi) => (
-              <div key={wi} className="grid gap-1">
+              <div key={wi} className="grid content-start gap-1">
                 {week.map((d) => (
                   <button
                     key={d.date}

@@ -1,4 +1,4 @@
-import { getStreakData } from "@/lib/actions/stat-actions";
+import { getStreakData } from "@/lib/stats";
 import { Card, CardContent } from "@/components/ui/card";
 import { Flame } from "lucide-react";
 import { cn } from "@/lib/utils";

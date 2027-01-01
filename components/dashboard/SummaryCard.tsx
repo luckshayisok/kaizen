@@ -1,4 +1,4 @@
-import { getSummaryStats } from "@/lib/actions/stat-actions";
+import { getSummaryStats } from "@/lib/stats";
 import { Card, CardContent } from "@/components/ui/card";
 import { Flame, CheckCircle2, Clock, TrendingUp } from "lucide-react";
 

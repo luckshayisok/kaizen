@@ -1,7 +1,6 @@
 import { getCurrentUser } from "@/lib/get-current-user";
-import { getTasksInRange } from "@/lib/actions/task-actions";
-import { getCategories, getTags } from "@/lib/actions/category-action";
-import { toDateOnlyString } from "@/lib/date-utils";
+import { getCategories, getTags, getTasksSince } from "@/lib/queries";
+import { addDays, todayISO } from "@/lib/date-utils";
 import TaskFilters from "@/components/tasks/TaskFilters";
 import TaskList from "@/components/tasks/TaskList";
 import { TaskStatus } from "@prisma/client";
@@ -19,25 +18,18 @@ export default async function TasksPage({
     getTags(user.id),
   ]);
 
-  const today = new Date();
-  const start = new Date(today);
-  start.setDate(start.getDate() - 90); // last 90 days by default
+  const today = todayISO();
 
-  const tasks = await getTasksInRange(
-    user.id,
-    toDateOnlyString(start),
-    toDateOnlyString(today),
-    {
-      categoryId: params.category,
-      status: params.status as TaskStatus | undefined,
-    }
-  );
+  const tasks = await getTasksSince(user.id, addDays(today, -90), {
+    categoryId: params.category,
+    status: params.status as TaskStatus | undefined,
+  });
 
   return (
     <main className="max-w-3xl mx-auto p-6 space-y-6">
       <div>
         <h1 className="text-xl font-semibold">All tasks</h1>
-        <p className="text-sm text-muted-foreground">Last 90 days</p>
+        <p className="text-sm text-muted-foreground">Last 90 days, and anything planned ahead</p>
       </div>
 
       <TaskFilters categories={categories} />
@@ -46,7 +38,7 @@ export default async function TasksPage({
         {tasks.length} task{tasks.length !== 1 ? "s" : ""}
       </p>
 
-      <TaskList tasks={tasks} categories={categories} tags={tags} />
+      <TaskList tasks={tasks} today={today} categories={categories} tags={tags} />
     </main>
   );
 }

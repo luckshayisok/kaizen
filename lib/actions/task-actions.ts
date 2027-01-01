@@ -1,142 +1,131 @@
 "use server";
 
 import { prisma } from "@/lib/db";
+import { requireUserId } from "@/lib/require-user-id";
+import { fromDbDate, isDay, toDbDate, todayISO } from "@/lib/date-utils";
 import { TaskStatus } from "@prisma/client";
 import { revalidatePath } from "next/cache";
 
-// ---------- CREATE ----------
-export async function createTask(data: {
+type TaskInput = {
   title: string;
-  description?: string;
-  date: string;        // ISO date string, e.g. "2026-08-22"
+  date: string; // "2027-01-08"
   categoryId?: string;
-  duration?: number;    // minutes
+  duration?: number; // minutes
   tagIds?: string[];
-  userId: string;
-}) {
-  const task = await prisma.task.create({
-    data: {
-      title: data.title,
-      description: data.description,
-      date: new Date(data.date),
-      categoryId: data.categoryId,
-      duration: data.duration,
-      userId: data.userId,
-      tags: data.tagIds
-        ? {
-            create: data.tagIds.map((tagId) => ({ tagId })),
-          }
-        : undefined,
-    },
-  });
+};
 
-  revalidatePath("/"); // refresh dashboard/task list after mutation
-  return task;
+// Checks the input, and drops any category or tag that belongs to someone else.
+async function cleanInput(userId: string, input: TaskInput) {
+  const title = String(input.title ?? "").trim();
+  if (!title) throw new Error("A task needs a title.");
+  if (!isDay(input.date)) throw new Error("That date is not valid.");
+
+  const duration = Number(input.duration);
+  const [category, tags] = await Promise.all([
+    input.categoryId
+      ? prisma.category.findFirst({ where: { id: input.categoryId, userId }, select: { id: true } })
+      : null,
+    input.tagIds?.length
+      ? prisma.tag.findMany({ where: { id: { in: input.tagIds }, userId }, select: { id: true } })
+      : [],
+  ]);
+
+  return {
+    title,
+    date: toDbDate(input.date),
+    duration: Number.isInteger(duration) && duration > 0 && duration <= 1440 ? duration : null,
+    categoryId: category?.id ?? null,
+    tagIds: tags.map((t) => t.id),
+  };
 }
 
-// ---------- UPDATE STATUS ----------
-export async function updateTaskStatus(taskId: string, status: TaskStatus) {
-  const task = await prisma.task.update({
-    where: { id: taskId },
-    data: { status },
-  });
-
-  revalidatePath("/");
-  return task;
-}
-
-// ---------- UPDATE (general edit) ----------
-export async function updateTask(
-  taskId: string,
-  data: Partial<{
-    title: string;
-    description: string;
-    categoryId: string;
-    duration: number;
-    date: string;
-  }>
-) {
-  const task = await prisma.task.update({
-    where: { id: taskId },
-    data: {
-      ...data,
-      date: data.date ? new Date(data.date) : undefined,
-    },
-  });
-
-  revalidatePath("/");
-  return task;
-}
-
-// ---------- DELETE ----------
-export async function deleteTask(taskId: string) {
-  await prisma.taskTag.deleteMany({ where: { taskId } }); // clear join rows first
-  await prisma.task.delete({ where: { id: taskId } });
-
-  revalidatePath("/");
-}
-
-// ---------- READ: tasks for a single date ----------
-export async function getTasksForDate(userId: string, date: string) {
-  return prisma.task.findMany({
-    where: {
-      userId,
-      date: new Date(date),
-    },
-    include: {
-      category: true,
-      tags: { include: { tag: true } },
-    },
-    orderBy: { createdAt: "asc" },
-  });
-}
-
-// ---------- READ: tasks for a date range (used by filters, weekly/monthly views) ----------
-export async function getTasksInRange(
-  userId: string,
-  startDate: string,
-  endDate: string,
-  filters?: { categoryId?: string; status?: TaskStatus }
-) {
-  return prisma.task.findMany({
-    where: {
-      userId,
-      date: { gte: new Date(startDate), lte: new Date(endDate) },
-      categoryId: filters?.categoryId,
-      status: filters?.status,
-    },
-    include: {
-      category: true,
-      tags: { include: { tag: true } },
-    },
-    orderBy: { date: "desc" },
-  });
-}
-
-export async function updateTaskFull(
-  taskId: string,
-  data: {
-    title: string;
-    categoryId?: string;
-    duration?: number;
-    tagIds?: string[];
-  }
-) {
-  await prisma.taskTag.deleteMany({ where: { taskId } });
-
-  const task = await prisma.task.update({
-    where: { id: taskId },
-    data: {
-      title: data.title,
-      categoryId: data.categoryId || null,
-      duration: data.duration ?? null,
-      tags: data.tagIds?.length
-        ? { create: data.tagIds.map((tagId) => ({ tagId })) }
-        : undefined,
-    },
-  });
-
+function refreshPages() {
   revalidatePath("/");
   revalidatePath("/tasks");
-  return task;
+}
+
+export async function createTask(input: TaskInput) {
+  const userId = await requireUserId();
+  const { tagIds, ...data } = await cleanInput(userId, input);
+
+  await prisma.task.create({
+    data: { ...data, userId, tags: { create: tagIds.map((tagId) => ({ tagId })) } },
+  });
+  refreshPages();
+}
+
+// The home page adds the day's copy the next time it loads.
+export async function createRepeatingTask(input: Omit<TaskInput, "tagIds"> & { weekdays: number[] }) {
+  const userId = await requireUserId();
+  const { title, date, duration, categoryId } = await cleanInput(userId, input);
+  const weekdays = [0, 1, 2, 3, 4, 5, 6].filter((d) => input.weekdays.includes(d));
+  if (weekdays.length === 0) throw new Error("Pick at least one day.");
+
+  await prisma.repeatingTask.create({
+    data: { title, duration, categoryId, weekdays, startDate: date, userId },
+  });
+  refreshPages();
+}
+
+export async function stopRepeatingTask(id: string) {
+  const userId = await requireUserId();
+  await prisma.repeatingTask.updateMany({
+    where: { id, userId, stoppedAt: null },
+    data: { stoppedAt: new Date() },
+  });
+  refreshPages();
+}
+
+export async function updateTaskStatus(taskId: string, status: TaskStatus) {
+  const userId = await requireUserId();
+  if (!Object.values(TaskStatus).includes(status)) throw new Error("Unknown status.");
+
+  const task = await prisma.task.findFirst({
+    where: { id: taskId, userId },
+    select: { repeatingTaskId: true },
+  });
+  if (task) {
+    // A one-off task counts on the day it was finished. Repeating copies keep their own day.
+    const moveToToday = status === TaskStatus.DONE && !task.repeatingTaskId;
+    await prisma.task.updateMany({
+      where: { id: taskId, userId },
+      data: { status, ...(moveToToday && { date: toDbDate(todayISO()) }) },
+    });
+  }
+  refreshPages();
+}
+
+export async function updateTask(taskId: string, input: TaskInput) {
+  const userId = await requireUserId();
+  const { tagIds, ...data } = await cleanInput(userId, input);
+
+  const task = await prisma.task.findFirst({
+    where: { id: taskId, userId },
+    select: { date: true, repeatingTaskId: true },
+  });
+  if (task) {
+    // A repeating copy moved to another day becomes a normal task, so it can't clash with that day's copy.
+    const moved = fromDbDate(task.date) !== input.date;
+    await prisma.$transaction([
+      prisma.taskTag.deleteMany({ where: { taskId } }),
+      prisma.task.update({
+        where: { id: taskId, userId },
+        data: {
+          ...data,
+          ...(moved && { repeatingTaskId: null }),
+          tags: { create: tagIds.map((tagId) => ({ tagId })) },
+        },
+      }),
+    ]);
+  }
+  refreshPages();
+}
+
+export async function deleteTask(taskId: string) {
+  const userId = await requireUserId();
+  await prisma.$transaction([
+    prisma.taskTag.deleteMany({ where: { taskId, task: { userId } } }),
+    prisma.task.deleteMany({ where: { id: taskId, userId } }),
+  ]);
+  refreshPages();
 }

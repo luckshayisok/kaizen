@@ -1,5 +1,5 @@
 import { getCurrentUser } from "@/lib/get-current-user";
-import { getProductivityTrend, getCategoryBreakdown, getSummaryStats } from "@/lib/actions/stat-actions";
+import { getProductivityTrend, getCategoryBreakdown, getSummaryStats } from "@/lib/stats";
 import SummaryCards from "@/components/dashboard/SummaryCard";
 import ProductivityTrendChart from "@/components/dashboard/ProductivityTrendChart";
 import CategoryBreakdownChart from "@/components/dashboard/CategoryBreakdownChart";

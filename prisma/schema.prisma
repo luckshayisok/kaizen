@@ -14,17 +14,18 @@ datasource db {
 }
 
 model User {
-  id            String     @id @default(cuid())
-  name          String?
-  email         String     @unique
-  emailVerified DateTime?
-  image         String?
-  accounts      Account[]
-  sessions      Session[]
-  tasks         Task[]
-  categories    Category[]
-  tags          Tag[]
-  createdAt     DateTime   @default(now())
+  id             String          @id @default(cuid())
+  name           String?
+  email          String          @unique
+  emailVerified  DateTime?
+  image          String?
+  accounts       Account[]
+  sessions       Session[]
+  tasks          Task[]
+  categories     Category[]
+  tags           Tag[]
+  repeatingTasks RepeatingTask[]
+  createdAt      DateTime        @default(now())
 }
 
 model Account {
@@ -62,52 +63,75 @@ model VerificationToken {
 }
 
 model Category {
-  id        String   @id @default(cuid())
-  name      String
-  color     String   // hex code, used for chart/legend consistency
-  userId    String
-  user      User     @relation(fields: [userId], references: [id])
-  tasks     Task[]
+  id             String          @id @default(cuid())
+  name           String
+  color          String // hex code, used for chart/legend consistency
+  userId         String
+  user           User            @relation(fields: [userId], references: [id])
+  tasks          Task[]
+  repeatingTasks RepeatingTask[]
 
   @@unique([userId, name])
 }
 
 model Tag {
-  id        String    @id @default(cuid())
-  name      String
-  userId    String
-  user      User      @relation(fields: [userId], references: [id])
-  taskTags  TaskTag[]
+  id       String    @id @default(cuid())
+  name     String
+  userId   String
+  user     User      @relation(fields: [userId], references: [id])
+  taskTags TaskTag[]
 
   @@unique([userId, name])
 }
 
 model Task {
-  id          String     @id @default(cuid())
-  title       String
-  description String?
-  status      TaskStatus @default(PENDING)
-  date        DateTime   @db.Date
-  startTime   DateTime?
-  endTime     DateTime?
-  duration    Int?       // minutes
-  categoryId  String?
-  category    Category?  @relation(fields: [categoryId], references: [id])
-  userId      String
-  user        User       @relation(fields: [userId], references: [id])
-  tags        TaskTag[]
-  createdAt   DateTime   @default(now())
-  updatedAt   DateTime   @updatedAt
+  id              String         @id @default(cuid())
+  title           String
+  description     String?
+  status          TaskStatus     @default(PENDING)
+  date            DateTime       @db.Date
+  startTime       DateTime?
+  endTime         DateTime?
+  duration        Int? // minutes
+  categoryId      String?
+  category        Category?      @relation(fields: [categoryId], references: [id])
+  userId          String
+  user            User           @relation(fields: [userId], references: [id])
+  tags            TaskTag[]
+  repeatingTaskId String?
+  repeatingTask   RepeatingTask? @relation(fields: [repeatingTaskId], references: [id])
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
 
+  @@unique([repeatingTaskId, date]) // one copy per day, even if two tabs load at once
   @@index([userId, date])
   @@index([userId, categoryId])
+}
+
+// A template that adds a Task to each chosen day, when the home page is first opened that day.
+model RepeatingTask {
+  id          String    @id @default(cuid())
+  title       String
+  duration    Int? // minutes
+  weekdays    Int[] // 0 = Sunday ... 6 = Saturday
+  startDate   DateTime  @db.Date
+  lastAddedOn DateTime? @db.Date // so a copy deleted today is not added again
+  stoppedAt   DateTime? // kept instead of deleted, so old copies still count as repeating
+  categoryId  String?
+  category    Category? @relation(fields: [categoryId], references: [id])
+  userId      String
+  user        User      @relation(fields: [userId], references: [id])
+  tasks       Task[]
+  createdAt   DateTime  @default(now())
+
+  @@index([userId])
 }
 
 model TaskTag {
   taskId String
   tagId  String
-  task   Task @relation(fields: [taskId], references: [id])
-  tag    Tag  @relation(fields: [tagId], references: [id])
+  task   Task   @relation(fields: [taskId], references: [id])
+  tag    Tag    @relation(fields: [tagId], references: [id])
 
   @@id([taskId, tagId])
 }

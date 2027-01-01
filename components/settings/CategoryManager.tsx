@@ -3,12 +3,10 @@
 import { useState, useTransition } from "react";
 import {
   createCategory,
-  updateCategory,
   deleteCategory,
 } from "@/lib/actions/category-action";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import { Plus, X, Settings2 } from "lucide-react";
 import { Modal } from "@/components/Modal";
 
@@ -20,10 +18,8 @@ const PALETTE = [
 ];
 
 export function CategoryManager({
-  userId,
   categories,
 }: {
-  userId: string;
   categories: Category[];
 }) {
   const [open, setOpen] = useState(false);
@@ -35,7 +31,7 @@ export function CategoryManager({
     e.preventDefault();
     if (!newName.trim()) return;
     startTransition(async () => {
-      await createCategory(userId, newName.trim(), newColor);
+      await createCategory(newName.trim(), newColor);
       setNewName("");
     });
   }
@@ -48,8 +44,9 @@ export function CategoryManager({
 
   return (
     <>
-      <Button variant="ghost" size="sm" onClick={() => setOpen(true)}>
-        <Settings2 className="h-4 w-4 mr-1.5" /> Categories
+      <Button variant="ghost" size="sm" className="px-2 sm:px-3" onClick={() => setOpen(true)} aria-label="Categories">
+        <Settings2 className="h-4 w-4 sm:mr-1.5" />
+        <span className="hidden sm:inline">Categories</span>
       </Button>
 
       {open && (

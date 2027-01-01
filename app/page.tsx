@@ -1,8 +1,7 @@
 import { getCurrentUser } from "@/lib/get-current-user";
-import { getTasksForDate } from "@/lib/actions/task-actions";
-import { getCategories, getTags } from "@/lib/actions/category-action";
-import { getProductivityTrend, getCategoryBreakdown } from "@/lib/actions/stat-actions";
-import { todayISO } from "@/lib/date-utils";
+import { getCategories, getRepeatingTasks, getTags, getTodayList, getUpcomingTasks } from "@/lib/queries";
+import { getProductivityTrend, getCategoryBreakdown } from "@/lib/stats";
+import { formatDay, fromDbDate, todayISO } from "@/lib/date-utils";
 import { Logo } from "@/components/Logo";
 import TaskList from "@/components/tasks/TaskList";
 import ActivityHeatmap from "@/components/dashboard/ActivityHeatmap";
@@ -17,13 +16,16 @@ import ProgressCard from "@/components/dashboard/ProgressCard";
 import StreakCard from "@/components/dashboard/StreakCard";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { CategoryManager } from "@/components/settings/CategoryManager";
+import { RepeatingTasks } from "@/components/tasks/RepeatingTasks";
 
 export default async function HomePage() {
   const user = await getCurrentUser();
-  const date = todayISO();
+  const today = todayISO();
 
-  const [tasks, categories, tags, trend, categoryBreakdown] = await Promise.all([
-    getTasksForDate(user.id, date),
+  const [tasks, upcoming, repeatingTasks, categories, tags, trend, categoryBreakdown] = await Promise.all([
+    getTodayList(user.id, today),
+    getUpcomingTasks(user.id, today),
+    getRepeatingTasks(user.id),
     getCategories(user.id),
     getTags(user.id),
     getProductivityTrend(user.id),
@@ -37,10 +39,11 @@ export default async function HomePage() {
       <div className="min-h-screen w-full">
         {/* Header */}
         <header className="sticky top-0 z-50 flex items-center justify-between px-4 sm:px-8 py-3 sm:py-4 bg-background/80 backdrop-blur-md">
-          <Logo />
+          <Logo className="max-sm:[&>span]:hidden" />
           <nav className="flex items-center gap-0.5 sm:gap-1">
             <ThemeToggle />
-            <CategoryManager userId={user.id} categories={categories} />
+            <RepeatingTasks tasks={repeatingTasks} />
+            <CategoryManager categories={categories} />
             <Link href="/tasks">
               <Button variant="ghost" size="sm" className="px-2 sm:px-3">
                 <ListTodo className="h-4 w-4 sm:mr-1.5" />
@@ -71,7 +74,7 @@ export default async function HomePage() {
               <h2 className="text-sm font-medium text-muted-foreground uppercase tracking-wide">
                 Today&apos;s tasks
               </h2>
-              <TaskList tasks={tasks} categories={categories} tags={tags} />
+              <TaskList tasks={tasks} today={today} categories={categories} tags={tags} />
             </div>
 
             {/* Right: Add task */}
@@ -79,7 +82,23 @@ export default async function HomePage() {
               <h2 className="text-sm font-medium text-muted-foreground uppercase tracking-wide">
                 Add task
               </h2>
-              <AddTaskDialog userId={user.id} date={date} categories={categories} tags={tags} />
+              <AddTaskDialog today={today} categories={categories} tags={tags} />
+
+              {upcoming.length > 0 && (
+                <div className="space-y-2 pt-2">
+                  <h2 className="text-sm font-medium text-muted-foreground uppercase tracking-wide">
+                    Coming up
+                  </h2>
+                  <ul className="space-y-1.5">
+                    {upcoming.map((task) => (
+                      <li key={task.id} className="flex justify-between gap-3 text-sm">
+                        <span className="min-w-0 truncate">{task.title}</span>
+                        <span className="shrink-0 text-muted-foreground">{formatDay(fromDbDate(task.date))}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
             </div>
           </div>
 

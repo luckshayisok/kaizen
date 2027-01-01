@@ -5,14 +5,13 @@ import { Plus, X } from "lucide-react";
 import TaskForm from "./TaskForm";
 
 type Props = {
-  userId: string;
-  date: string;
+  today: string;
   categories: { id: string; name: string; color: string }[];
   tags: { id: string; name: string }[];
   trigger?: "fab" | "button";
 };
 
-export function AddTaskDialog({ userId, date, categories, tags, trigger = "button" }: Props) {
+export function AddTaskDialog({ today, categories, tags, trigger = "button" }: Props) {
   const [open, setOpen] = useState(false);
 
   return (
@@ -42,7 +41,7 @@ export function AddTaskDialog({ userId, date, categories, tags, trigger = "butto
             <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3">
               <div className="min-w-0">
                 <h2 className="text-lg font-bold">Add a new task</h2>
-                <p className="text-sm text-muted-foreground">Capture it now, do it today.</p>
+                <p className="text-sm text-muted-foreground">For today, a later day, or every day.</p>
               </div>
               <button
                 onClick={() => setOpen(false)}
@@ -55,8 +54,7 @@ export function AddTaskDialog({ userId, date, categories, tags, trigger = "butto
 
             <div className="mt-5">
               <TaskForm
-                userId={userId}
-                date={date}
+                today={today}
                 categories={categories}
                 tags={tags}
                 onDone={() => setOpen(false)}
